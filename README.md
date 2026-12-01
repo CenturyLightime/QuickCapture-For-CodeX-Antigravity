@@ -1,6 +1,6 @@
-# QuickCapture · Windows 快速截图
+# QuickCapture For CodeX/Antigravity快速截图
 
-同一套Windows截图引擎，支持跨屏框选、窗口吸附、确认和取消。截图由用户确认，消息由用户发送。
+为 Codex 与 Antigravity 打造的快速截图插件。告别从截图 → 保存/复制 → 切回窗口 → 粘贴的繁琐流程，点击输入框旁按钮即可框选屏幕，并自动将截图填入当前 Agent 的消息发送栏。
 
 | 客户端 | 使用方式 | 适用范围 |
 | --- | --- | --- |
