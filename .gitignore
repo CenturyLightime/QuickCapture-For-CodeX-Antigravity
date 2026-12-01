@@ -1,0 +1,6 @@
+*.exe
+*.asar
+*.zip
+bin/
+dist/
+.env
