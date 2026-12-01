@@ -10,6 +10,12 @@ const index = JSON.parse(original.subarray(16, 16 + original.readUInt32LE(12)));
 function digest(bytes) {
     return crypto.createHash('sha256').update(bytes).digest('hex');
 }
+const supportedArchives = new Map([
+    ['7781b2aa00300902a2a3e2e5f6722eedc32216c290f426b47b767c7ce8c08e5f', 'stock'],
+    ['2155ea67fd94a98bd6344e70b9984318b0c1358195135ff386543fcb8d6f0f20', 'zh-CN'],
+]);
+const edition = supportedArchives.get(digest(original));
+if (!edition) throw new Error('Unsupported Antigravity 2.37.0 archive.');
 function fileBytes(entry) {
     const start = sourceOffset + Number(entry.offset);
     return original.subarray(start, start + entry.size);
@@ -19,8 +25,8 @@ if (JSON.parse(fileBytes(index.files['package.json'])).version !== '2.37.0') {
     throw new Error('This patch expects Antigravity 2.37.0.');
 }
 const preload = fileBytes(files['preload.js']).toString('utf8');
-if (!preload.includes('Chinese Localization Engine') || preload.includes('data-local-quick-screenshot')) {
-    throw new Error('Expected an unmodified 2.37.0 Chinese localization package.');
+if (preload.includes('data-local-quick-screenshot')) {
+    throw new Error('Expected an archive without QuickCapture.');
 }
 const handlers = fileBytes(files['ipcHandlers.js']).toString('utf8');
 const insertionPoint = 'function registerIpcHandlers(storageManager, deps = {}) {\n';
@@ -28,8 +34,17 @@ const normalizedHandlers = handlers.replace(/\r\n/g, '\n');
 if (normalizedHandlers.split(insertionPoint).length !== 2 || !handlers.includes('utils_1.isLocalHubTopFrame')) {
     throw new Error('Expected a single local IPC registration entry point.');
 }
+let capturePreload = fs.readFileSync(path.join(__dirname, 'capture-preload.js'), 'utf8');
+if (edition === 'stock') {
+    capturePreload = capturePreload
+        .replaceAll('截图：最小化后框选；Alt＋点击保留窗口；悬停吸附窗口，拖动自由框选',
+            'Quick capture: minimize before selecting; Alt-click to keep the window visible; hover to snap or drag to select')
+        .replaceAll('快速截图', 'Quick capture')
+        .replaceAll('截图未添加，请重试', 'Screenshot could not be attached. Try again.')
+        .replaceAll('截图-', 'Screenshot-');
+}
 const edits = new Map([
-    ['dist/preload.js', preload + fs.readFileSync(path.join(__dirname, 'capture-preload.js'), 'utf8')],
+    ['dist/preload.js', preload + capturePreload],
     ['dist/ipcHandlers.js', normalizedHandlers.replace(insertionPoint,
         insertionPoint + fs.readFileSync(path.join(__dirname, 'capture-main.js'), 'utf8') + '\n')],
 ]);
